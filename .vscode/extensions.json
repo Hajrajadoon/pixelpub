@@ -1,0 +1,7 @@
+{
+  "recommendations": [
+    "golang.go",
+    "ritwickdey.LiveServer",
+    "tamasfe.even-better-toml"
+  ]
+}

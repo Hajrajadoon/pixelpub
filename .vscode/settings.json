@@ -1,0 +1,9 @@
+{
+  "files.associations": {
+    "*.gno": "go",
+    "gnomod.toml": "toml"
+  },
+  "editor.formatOnSave": false,
+  "liveServer.settings.root": "/frontend",
+  "liveServer.settings.port": 5500
+}

@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+*.tx
+*.bak
+node_modules/
+gnoland-data/
