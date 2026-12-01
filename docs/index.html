@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PixelPub · the on-chain pixel mural on Gno.land</title>
+<meta name="description" content="PixelPub is a living pixel mural on Gno.land. Paint pixels, climb the leaderboard, earn badges and raise a toast at the bar." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #120d0a;
+    --panel: #1c1511;
+    --panel-2: #241a14;
+    --line: #3a2a1f;
+    --text: #f3e9dc;
+    --muted: #b49c86;
+    --amber: #f5a524;
+    --amber-2: #ffcf6b;
+    --green: #3ccf7d;
+    --red: #ff6363;
+    --wood: #6b4226;
+    --wood-dark: #3f2615;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(245,165,36,.14), transparent 60%),
+      radial-gradient(800px 600px at 110% 10%, rgba(142,78,198,.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  a { color: var(--amber-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input { font: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
+
+  /* ---------- header ---------- */
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 18px; background: rgba(28,21,17,.75); border: 1px solid var(--line);
+    border-radius: var(--radius); backdrop-filter: blur(8px); position: relative; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(145deg, var(--amber), #d97706); font-size: 24px;
+    box-shadow: 0 0 0 3px rgba(245,165,36,.25), 0 8px 24px rgba(245,165,36,.25);
+  }
+  .brand h1 { font-family: "Press Start 2P", monospace; font-size: 18px; margin: 0; letter-spacing: 1px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 13px; white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.bad { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 9px 16px;
+    border-radius: 10px; cursor: pointer; font-weight: 600; transition: transform .08s, background .15s, border-color .15s;
+  }
+  .btn:hover { border-color: var(--amber); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(145deg, var(--amber), #e08a00); color: #1b1005; border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { padding: 6px 10px; font-size: 13px; }
+
+  .banner {
+    margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--amber);
+    background: rgba(245,165,36,.08); color: var(--amber-2); font-size: 14px; display: none;
+  }
+
+  /* ---------- season + stats ---------- */
+  .season {
+    margin: 22px 0 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .season .tag {
+    font-family: "Press Start 2P", monospace; font-size: 11px; padding: 8px 12px; border-radius: 8px;
+    background: #2c1e10; color: var(--amber-2); border: 1px solid #5a3b16;
+  }
+  .season .theme { font-size: 20px; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .v { font-size: 24px; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+
+  /* ---------- layout ---------- */
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h2 small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .side { display: grid; gap: 18px; }
+
+  /* ---------- canvas ---------- */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .palette { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 38px; height: 38px; border-radius: 10px; border: 2px solid rgba(255,255,255,.12); cursor: pointer;
+    position: relative; transition: transform .1s;
+  }
+  .swatch:hover { transform: translateY(-2px); }
+  .swatch.active { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245,165,36,.35); transform: translateY(-2px); }
+  .swatch span {
+    position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-weight: 700; color: rgba(0,0,0,.55);
+  }
+  .swatch.dark span { color: rgba(255,255,255,.7); }
+  .tools { display: flex; gap: 6px; }
+  .tool { padding: 8px 12px; border-radius: 10px; }
+  .tool.active { border-color: var(--amber); background: #33240f; }
+
+  .frame {
+    position: relative; padding: 14px; border-radius: 16px;
+    background: linear-gradient(145deg, var(--wood), var(--wood-dark));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.45);
+  }
+  .frame canvas {
+    display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; image-rendering: pixelated;
+    border-radius: 6px; background: #fff; cursor: crosshair; touch-action: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.2);
+  }
+  .frame canvas.inspect { cursor: help; }
+  .hover-info {
+    position: absolute; left: 24px; top: 24px; padding: 6px 10px; border-radius: 8px; font-size: 12px;
+    background: rgba(18,13,10,.88); border: 1px solid var(--line); pointer-events: none; display: none;
+  }
+  .queue {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
+  }
+  .queue .count { font-weight: 700; }
+  .queue .count b { color: var(--amber-2); }
+  .queue .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  kbd {
+    font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  .inspect-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); display: none; font-size: 14px; }
+
+  /* ---------- lists ---------- */
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); }
+  .list li.me { outline: 1px solid var(--amber); }
+  .rank { width: 28px; text-align: center; font-weight: 700; color: var(--muted); flex: none; }
+  .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who small { color: var(--muted); }
+  .num { font-weight: 700; color: var(--amber-2); flex: none; }
+  .badges { font-size: 13px; flex: none; }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+  .feed li { align-items: flex-start; font-size: 14px; }
+  .feed .ico { flex: none; }
+  .feed .txt { flex: 1; min-width: 0; word-wrap: break-word; }
+  .feed .seq { color: var(--muted); font-size: 12px; flex: none; }
+  .toast-msg { background: #2a1d12 !important; }
+  .row { display: flex; gap: 8px; }
+  .row input {
+    flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); outline: none;
+  }
+  .row input:focus { border-color: var(--amber); }
+  .row + .list, .row + .empty { margin-top: 12px; }
+
+  .profile .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .profile .grid div { background: var(--panel-2); border-radius: 10px; padding: 8px; text-align: center; }
+  .profile .grid b { display: block; font-size: 18px; }
+  .profile .grid span { font-size: 11px; color: var(--muted); }
+  .addr { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+
+  /* ---------- seasons + how ---------- */
+  .section-title { font-family: "Press Start 2P", monospace; font-size: 13px; margin: 34px 0 14px; color: var(--amber-2); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .season-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+  .season-card canvas { width: 100%; aspect-ratio: 1/1; image-rendering: pixelated; border-radius: 6px; display: block; background: #fff; }
+  .season-card h3 { font-size: 14px; margin: 10px 0 2px; }
+  .season-card p { margin: 0; color: var(--muted); font-size: 12px; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .how .card h3 { margin: 6px 0 4px; font-size: 15px; }
+  .how .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .how .n { font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--amber); }
+  footer { margin: 40px 0 10px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  footer select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+
+  /* ---------- toasts ---------- */
+  #toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 50; max-width: min(380px, calc(100vw - 36px)); }
+  .note {
+    padding: 12px 14px; border-radius: 12px; background: #221912; border: 1px solid var(--line);
+    box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 14px; animation: slide .25s ease-out;
+  }
+  .note.ok { border-color: var(--green); }
+  .note.err { border-color: var(--red); }
+  .note.info { border-color: var(--amber); }
+  @keyframes slide { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  @media (max-width: 980px) {
+    .main { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .how { grid-template-columns: 1fr; }
+    header.top { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🍺</div>
+      <div>
+        <h1>PixelPub</h1>
+        <p>A living pixel mural on Gno.land</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="netPill"><span class="dot" id="netDot"></span><span id="netLabel">Connecting…</span></span>
+      <a class="pill" id="gnowebLink" target="_blank" rel="noopener">View realm ↗</a>
+      <button class="btn primary" id="connectBtn">Connect Adena</button>
+    </div>
+  </header>
+
+  <div class="banner" id="demoBanner">
+    🧪 <b>Preview mode.</b> This page is showing sample data, and nothing is sent on-chain.
+    Set <code>PKG_PATH</code> in <code>frontend/index.html</code> to your deployed realm to go live (see SETUP_GUIDE.md).
+  </div>
+
+  <div class="season">
+    <span class="tag" id="seasonTag">SEASON 1</span>
+    <span class="theme" id="seasonTheme">Loading the mural…</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="stSeason">0</div><div class="l">🎨 strokes this season</div></div>
+    <div class="stat"><div class="v" id="stTotal">0</div><div class="l">🖌️ strokes all-time</div></div>
+    <div class="stat"><div class="v" id="stPainters">0</div><div class="l">🧑‍🎨 painters</div></div>
+    <div class="stat"><div class="v" id="stToasts">0</div><div class="l">🍻 toasts raised</div></div>
+  </div>
+
+  <div class="main">
+    <section class="card">
+      <div class="toolbar">
+        <div class="palette" id="palette"></div>
+        <div class="tools">
+          <button class="btn tool active" id="toolBrush" title="Brush (B)">🖌️ Brush</button>
+          <button class="btn tool" id="toolInspect" title="Inspect (I)">🔍 Inspect</button>
+          <button class="btn tool" id="toolGrid" title="Grid (G)">▦ Grid</button>
+        </div>
+      </div>
+
+      <div class="frame">
+        <canvas id="board" width="640" height="640" aria-label="PixelPub canvas"></canvas>
+        <div class="hover-info" id="hoverInfo"></div>
+      </div>
+
+      <div class="queue">
+        <div class="count"><b id="queueCount">0</b> / 64 pixels ready to paint</div>
+        <div class="actions">
+          <button class="btn small" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+          <button class="btn small" id="clearBtn" title="Clear (Esc)">✕ Clear</button>
+          <button class="btn primary" id="paintBtn" disabled>✨ Paint on-chain</button>
+        </div>
+      </div>
+      <div class="inspect-box" id="inspectBox"></div>
+      <div class="hint">
+        Click or drag to place pixels, then sign <b>one</b> transaction for all of them.
+        Shortcuts: <kbd>1</kbd>–<kbd>9</kbd> colors · <kbd>B</kbd> brush · <kbd>I</kbd> inspect · <kbd>G</kbd> grid · <kbd>Enter</kbd> paint · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card profile" id="profileCard">
+        <h2>🪑 Your stool <small id="profileRank"></small></h2>
+        <div id="profileBody"><div class="empty">Connect your Adena wallet to paint, earn badges and raise toasts.</div></div>
+      </section>
+
+      <section class="card">
+        <h2>🏆 Top painters <small>pixels on the wall</small></h2>
+        <ul class="list" id="leaders"></ul>
+      </section>
+
+      <section class="card">
+        <h2>🍻 The bar <small>max 140 chars</small></h2>
+        <div class="row">
+          <input id="toastInput" maxlength="140" placeholder="Raise a toast…" />
+          <button class="btn small" id="toastBtn">Cheers</button>
+        </div>
+        <ul class="list feed" id="toastsList"></ul>
+      </section>
+
+      <section class="card">
+        <h2>📜 Live feed <small id="lastUpdate"></small></h2>
+        <ul class="list feed" id="feed"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <div class="section-title">📚 PAST SEASONS</div>
+  <div class="gallery" id="gallery"><div class="empty">Season 1 is still being painted. Finished murals are archived on-chain forever, and the top painter is crowned 👑.</div></div>
+
+  <div class="section-title">🍺 HOW IT WORKS</div>
+  <div class="how">
+    <div class="card"><div class="n">01</div><h3>Pick a color, paint</h3><p>Place up to 64 pixels and sign a single transaction. Every pixel is stored in a Gno realm and remembers its painter.</p></div>
+    <div class="card"><div class="n">02</div><h3>Claim the wall</h3><p>Painting over someone takes the pixel. Hold the most pixels to top the leaderboard and unlock badges.</p></div>
+    <div class="card"><div class="n">03</div><h3>Seasons and crowns</h3><p>Each season has a theme. When it closes, the mural is archived on-chain and the leader is crowned Season Champion.</p></div>
+  </div>
+
+  <footer>
+    <span>PixelPub · open source · built with Gno · <span id="pkgLabel"></span></span>
+    <span>Network:
+      <select id="netSelect">
+        <option value="onyx">Onyx testnet (onyx-1)</option>
+        <option value="local">Local gnodev (dev)</option>
+      </select>
+    </span>
+  </footer>
+</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+
+/* ===================== CONFIG ===================== */
+// Your deployed realm (see SETUP_GUIDE.md to change it).
+const PKG_PATH = "gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub";
+
+const NETWORKS = {
+  onyx: {
+    label: "Onyx testnet",
+    chainId: "onyx-1",
+    rpc: "https://rpc.onyx.testnets.gno.land:443",
+    gnoweb: "https://onyx.testnets.gno.land",
+  },
+  local: {
+    label: "Local gnodev",
+    chainId: "dev",
+    rpc: "http://127.0.0.1:26657",
+    gnoweb: "http://127.0.0.1:8888",
+  },
+};
+const GAS_FEE = 1000000;      // ugnot (1 GNOT, testnet tokens)
+const GAS_WANTED = 50000000;  // a 64-pixel batch uses about 25M gas
+const REFRESH_MS = 6000;
+/* ================================================== */
+
+const W = 32, H = 32, MAX_BATCH = 64, CELL = 20;
+const PALETTE = [
+  { name: "White",  hex: "#FFFFFF" },
+  { name: "Black",  hex: "#1F1A17", dark: true },
+  { name: "Red",    hex: "#E5484D", dark: true },
+  { name: "Orange", hex: "#F76B15" },
+  { name: "Yellow", hex: "#FFC53D" },
+  { name: "Green",  hex: "#30A46C", dark: true },
+  { name: "Blue",   hex: "#0090FF", dark: true },
+  { name: "Purple", hex: "#8E4EC6", dark: true },
+  { name: "Brown",  hex: "#8D5A3B", dark: true },
+];
+
+const params = new URLSearchParams(location.search);
+const netKey = NETWORKS[params.get("net")] ? params.get("net") : "onyx";
+const NET = NETWORKS[netKey];
+const DEMO = PKG_PATH.includes("YOUR_G1" + "_ADDRESS") || params.get("demo") === "1";
+const REALM_URL = NET.gnoweb + "/" + PKG_PATH.replace(/^gno\.land\//, "");
+
+const state = {
+  canvas: new Uint8Array(W * H),
+  pending: new Map(),     // pixel index -> color
+  history: [],            // undo stack of [index, previousPendingColorOrUndefined]
+  color: 2,
+  tool: "brush",
+  grid: false,
+  hover: -1,
+  flashes: new Map(),     // pixel index -> start time
+  account: null,          // { address, chainId }
+  info: null,
+  seasonCount: -1,
+  busy: false,
+  online: false,
+  demo: null,
+};
+
+const $ = (id) => document.getElementById(id);
+const board = $("board");
+const ctx = board.getContext("2d");
+
+/* ---------- helpers ---------- */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function short(addr) {
+  if (!addr) return "nobody";
+  return addr.length > 14 ? addr.slice(0, 8) + "…" + addr.slice(-4) : addr;
+}
+function who(addr, name) {
+  return name ? "@" + name : short(addr);
+}
+function fmt(n) {
+  return Number(n || 0).toLocaleString("en-US");
+}
+function notify(msg, kind = "info", ms = 5000) {
+  const el = document.createElement("div");
+  el.className = "note " + kind;
+  el.innerHTML = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+function b64decode(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function hexEncode(str) {
+  return Array.from(new TextEncoder().encode(str)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- chain reads (vm/qeval) ---------- */
+// qeval returns Gno values printed like ("text" string) or (3 int).
+function parseGnoValue(raw) {
+  raw = String(raw).trim();
+  let m = raw.match(/^\("([\s\S]*)" string\)$/);
+  if (m) {
+    try { return JSON.parse('"' + m[1] + '"'); }
+    catch (e) { return m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').replace(/\\\\/g, "\\"); }
+  }
+  m = raw.match(/^\((-?\d+) int\)$/);
+  if (m) return parseInt(m[1], 10);
+  throw new Error("Unexpected query result: " + raw.slice(0, 120));
+}
+
+async function abciQuery(path, data) {
+  let json;
+  try {
+    const res = await fetch(NET.rpc, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "abci_query", params: { path, data: b64encode(data) } }),
+    });
+    json = await res.json();
+  } catch (e) {
+    // Fallback: plain GET request with a hex payload.
+    const url = NET.rpc.replace(/\/$/, "") + "/abci_query?path=%22" + encodeURIComponent(path) + "%22&data=0x" + hexEncode(data);
+    const res = await fetch(url);
+    json = await res.json();
+  }
+  if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+  const resp = json.result && json.result.response;
+  if (!resp) throw new Error("Empty RPC response");
+  const base = resp.ResponseBase || resp;
+  if (base.Error) throw new Error(base.Log || JSON.stringify(base.Error));
+  const payload = base.Data || base.data || resp.Value || resp.value;
+  if (!payload) return "";
+  return b64decode(payload);
+}
+
+async function qeval(expr) {
+  const raw = await abciQuery("vm/qeval", PKG_PATH + "." + expr);
+  return parseGnoValue(raw);
+}
+
+function lines(s) {
+  return s ? s.split("\n").filter(Boolean).map((l) => l.split("|")) : [];
+}
+
+/* ---------- wallet (Adena) ---------- */
+async function connect() {
+  if (DEMO) {
+    state.account = { address: "g1you0demo0000000000000000000000000pub", chainId: NET.chainId };
+    onAccount();
+    notify("🧪 Preview mode: connected a demo wallet.", "info");
+    return true;
+  }
+  if (!window.adena) {
+    notify('Adena wallet not found. <a href="https://adena.app" target="_blank" rel="noopener">Install Adena ↗</a>, then refresh this page.', "err", 9000);
+    return false;
+  }
+  try {
+    await window.adena.AddEstablish("PixelPub");
+    const acc = await window.adena.GetAccount();
+    if (!acc || acc.status !== "success" || !acc.data) throw new Error((acc && acc.message) || "Could not read your Adena account");
+    state.account = { address: acc.data.address, chainId: acc.data.chainId };
+    if (state.account.chainId && state.account.chainId !== NET.chainId && window.adena.SwitchNetwork) {
+      try {
+        const sw = await window.adena.SwitchNetwork(NET.chainId);
+        if (sw && sw.status === "success") state.account.chainId = NET.chainId;
+      } catch (e) { /* handled below */ }
+    }
+    if (state.account.chainId && state.account.chainId !== NET.chainId) {
+      notify("Adena is on <b>" + esc(state.account.chainId) + "</b>. Please switch it to <b>" + esc(NET.chainId) + "</b> (" + esc(NET.label) + ").", "err", 9000);
+    }
+    onAccount();
+    notify("🍺 Welcome to the pub, " + esc(short(state.account.address)) + "!", "ok");
+    return true;
+  } catch (e) {
+    notify("Wallet connection failed: " + esc(e.message || e), "err", 8000);
+    return false;
+  }
+}
+
+function onAccount() {
+  $("connectBtn").textContent = "🪑 " + short(state.account.address);
+  loadProfile();
+  renderLeaders();
+}
+
+async function callRealm(func, args) {
+  if (!state.account) {
+    const ok = await connect();
+    if (!ok) throw new Error("Connect your wallet first");
+  }
+  if (DEMO) return demoCall(func, args);
+  const res = await window.adena.DoContract({
+    messages: [{
+      type: "/vm.m_call",
+      value: { caller: state.account.address, send: "", pkg_path: PKG_PATH, func, args },
+    }],
+    gasFee: GAS_FEE,
+    gasWanted: GAS_WANTED,
+    memo: "PixelPub",
+  });
+  if (!res || res.status !== "success") {
+    let msg = (res && res.message) || "Transaction failed";
+    const log = res && res.data && res.data.deliverTx && res.data.deliverTx.ResponseBase && res.data.deliverTx.ResponseBase.Log;
+    if (log) msg += ": " + log;
+    const m = msg.match(/pixelpub: ([^\n"]+)/);
+    throw new Error(m ? m[1] : msg);
+  }
+  return res;
+}
+
+/* ---------- drawing ---------- */
+function draw() {
+  const now = performance.now();
+  ctx.clearRect(0, 0, board.width, board.height);
+  for (let i = 0; i < W * H; i++) {
+    ctx.fillStyle = PALETTE[state.canvas[i]].hex;
+    ctx.fillRect((i % W) * CELL, Math.floor(i / W) * CELL, CELL, CELL);
+  }
+  if (state.grid) {
+    ctx.strokeStyle = "rgba(0,0,0,.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k < W; k++) {
+      ctx.moveTo(k * CELL + 0.5, 0); ctx.lineTo(k * CELL + 0.5, H * CELL);
+      ctx.moveTo(0, k * CELL + 0.5); ctx.lineTo(W * CELL, k * CELL + 0.5);
+    }
+    ctx.stroke();
+  }
+  // pixels waiting to be painted
+  state.pending.forEach((c, i) => {
+    const x = (i % W) * CELL, y = Math.floor(i / W) * CELL;
+    ctx.fillStyle = PALETTE[c].hex;
+    ctx.fillRect(x, y, CELL, CELL);
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = c === 1 ? "#ffcf6b" : "rgba(0,0,0,.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    ctx.setLineDash([]);
+  });
+  // flashes for pixels that just changed on-chain
+  let animating = false;
+  state.flashes.forEach((t0, i) => {
+    const age = (now - t0) / 1200;
+    if (age >= 1) { state.flashes.delete(i); return; }
+    animating = true;
+    ctx.fillStyle = "rgba(255, 207, 107," + (0.85 * (1 - age)).toFixed(3) + ")";
+    ctx.fillRect((i % W) * CELL, Math.floor(i / W) * CELL, CELL, CELL);
+  });
+  if (state.hover >= 0) {
+    const x = (state.hover % W) * CELL, y = Math.floor(state.hover / W) * CELL;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#000"; ctx.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    ctx.strokeStyle = "#fff"; ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+  }
+  if (animating) requestAnimationFrame(draw);
+}
+
+function drawMini(canvasEl, digits) {
+  const c = canvasEl.getContext("2d");
+  canvasEl.width = W; canvasEl.height = H;
+  for (let i = 0; i < W * H; i++) {
+    const d = digits.charCodeAt(i) - 48;
+    c.fillStyle = PALETTE[d >= 0 && d < 9 ? d : 0].hex;
+    c.fillRect(i % W, Math.floor(i / W), 1, 1);
+  }
+}
+
+/* ---------- palette + tools ---------- */
+function buildPalette() {
+  const el = $("palette");
+  PALETTE.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "swatch" + (p.dark ? " dark" : "");
+    b.style.background = p.hex;
+    b.title = p.name + " (" + (i + 1) + ")";
+    b.innerHTML = "<span>" + (i + 1) + "</span>";
+    b.onclick = () => selectColor(i);
+    el.appendChild(b);
+  });
+  selectColor(state.color);
+}
+function selectColor(i) {
+  state.color = i;
+  document.querySelectorAll(".swatch").forEach((s, k) => s.classList.toggle("active", k === i));
+  setTool("brush");
+}
+function setTool(t) {
+  state.tool = t;
+  $("toolBrush").classList.toggle("active", t === "brush");
+  $("toolInspect").classList.toggle("active", t === "inspect");
+  board.classList.toggle("inspect", t === "inspect");
+}
+function toggleGrid() {
+  state.grid = !state.grid;
+  $("toolGrid").classList.toggle("active", state.grid);
+  draw();
+}
+
+/* ---------- painting interactions ---------- */
+function cellAt(ev) {
+  const r = board.getBoundingClientRect();
+  const x = Math.floor(((ev.clientX - r.left) / r.width) * W);
+  const y = Math.floor(((ev.clientY - r.top) / r.height) * H);
+  if (x < 0 || y < 0 || x >= W || y >= H) return -1;
+  return y * W + x;
+}
+function placePixel(i, toggle) {
+  if (i < 0) return;
+  const prev = state.pending.get(i);
+  if (toggle && prev === state.color) {
+    state.history.push([i, prev]);
+    state.pending.delete(i);
+  } else {
+    if (prev === state.color) return;
+    if (prev === undefined && state.pending.size >= MAX_BATCH) {
+      notify("One transaction can carry up to 64 pixels. Paint these first! ✨", "info", 3000);
+      return;
+    }
+    state.history.push([i, prev]);
+    state.pending.set(i, state.color);
+  }
+  updateQueue();
+  draw();
+}
+function undo() {
+  const last = state.history.pop();
+  if (!last) return;
+  const [i, prev] = last;
+  if (prev === undefined) state.pending.delete(i); else state.pending.set(i, prev);
+  updateQueue(); draw();
+}
+function clearPending() {
+  state.pending.clear(); state.history = [];
+  updateQueue(); draw();
+}
+function updateQueue() {
+  $("queueCount").textContent = state.pending.size;
+  $("paintBtn").disabled = state.pending.size === 0 || state.busy;
+}
+
+let dragging = false;
+board.addEventListener("pointerdown", (ev) => {
+  const i = cellAt(ev);
+  if (i < 0) return;
+  if (state.tool === "inspect") { inspect(i); return; }
+  dragging = true;
+  board.setPointerCapture(ev.pointerId);
+  placePixel(i, true);
+});
+board.addEventListener("pointermove", (ev) => {
+  const i = cellAt(ev);
+  if (i !== state.hover) {
+    state.hover = i;
+    const info = $("hoverInfo");
+    if (i >= 0) {
+      const c = state.pending.has(i) ? state.pending.get(i) : state.canvas[i];
+      info.style.display = "block";
+      info.textContent = "x " + (i % W) + " · y " + Math.floor(i / W) + " · " + PALETTE[c].name + (state.pending.has(i) ? " (ready)" : "");
+    } else {
+      info.style.display = "none";
+    }
+    if (dragging && state.tool === "brush") placePixel(i, false);
+    draw();
+  }
+});
+board.addEventListener("pointerup", () => { dragging = false; });
+board.addEventListener("pointerleave", () => {
+  state.hover = -1; $("hoverInfo").style.display = "none"; draw();
+});
+
+async function inspect(i) {
+  const x = i % W, y = Math.floor(i / W);
+  const box = $("inspectBox");
+  box.style.display = "block";
+  box.innerHTML = "🔍 Reading pixel (" + x + ", " + y + ")…";
+  try {
+    let data;
+    if (DEMO) data = demoPixelInfo(i);
+    else data = await qeval("PixelInfo(" + x + ", " + y + ")");
+    const [color, owner, name, count] = data.split("|");
+    const c = PALETTE[parseInt(color, 10)] || PALETTE[0];
+    box.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;background:' + c.hex + ';border:1px solid #0004"></span> ' +
+      "<b>Pixel (" + x + ", " + y + ")</b> · " + c.name +
+      " · painted by <b>" + esc(owner ? who(owner, name) : "nobody yet") + "</b>" +
+      " · " + fmt(count) + " stroke" + (count === "1" ? "" : "s") + " this season";
+  } catch (e) {
+    box.innerHTML = "Could not read this pixel: " + esc(e.message || e);
+  }
+}
+
+async function submitPaint() {
+  if (state.busy || state.pending.size === 0) return;
+  const entries = Array.from(state.pending.entries());
+  let func, args;
+  if (entries.length === 1) {
+    const [i, c] = entries[0];
+    func = "Paint"; args = [String(i % W), String(Math.floor(i / W)), String(c)];
+  } else {
+    func = "PaintMany";
+    args = [entries.map(([i, c]) => (i % W) + "," + Math.floor(i / W) + "," + c).join(";")];
+  }
+  state.busy = true; updateQueue();
+  $("paintBtn").textContent = "⏳ Waiting for signature…";
+  try {
+    await callRealm(func, args);
+    const t = performance.now();
+    entries.forEach(([i, c]) => { state.canvas[i] = c; state.flashes.set(i, t); });
+    clearPending();
+    draw();
+    notify("✨ " + entries.length + " pixel" + (entries.length > 1 ? "s" : "") + " painted on-chain!", "ok");
+    setTimeout(refresh, 1200);
+  } catch (e) {
+    notify("Paint failed: " + esc(e.message || e), "err", 9000);
+  } finally {
+    state.busy = false;
+    $("paintBtn").textContent = "✨ Paint on-chain";
+    updateQueue();
+  }
+}
+
+async function sendToast() {
+  const input = $("toastInput");
+  const msg = input.value.trim();
+  if (!msg) { input.focus(); return; }
+  $("toastBtn").disabled = true;
+  try {
+    await callRealm("Toast", [msg]);
+    input.value = "";
+    notify("🍻 Cheers! Your toast is on-chain.", "ok");
+    setTimeout(refresh, 1200);
+  } catch (e) {
+    notify("Toast failed: " + esc(e.message || e), "err", 9000);
+  } finally {
+    $("toastBtn").disabled = false;
+  }
+}
+
+async function saveName() {
+  const input = $("nameInput");
+  if (!input) return;
+  const name = input.value.trim();
+  if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) {
+    notify("Names need 3-20 letters, numbers, _ or -.", "err");
+    return;
+  }
+  try {
+    await callRealm("SetName", [name]);
+    notify("🏷️ You are now known as @" + esc(name), "ok");
+    setTimeout(refresh, 1200);
+  } catch (e) {
+    notify("Could not set name: " + esc(e.message || e), "err", 9000);
+  }
+}
+
+/* ---------- loading + rendering data ---------- */
+async function refresh() {
+  try {
+    let canvas, info, leaders, feed, toasts;
+    if (DEMO) {
+      ({ canvas, info, leaders, feed, toasts } = demoData());
+    } else {
+      [canvas, info, leaders, feed, toasts] = await Promise.all([
+        qeval("CanvasData()"), qeval("InfoData()"), qeval("LeaderData(10)"), qeval("FeedData(15)"), qeval("ToastData(10)"),
+      ]);
+    }
+    setOnline(true);
+    applyCanvas(canvas);
+    applyInfo(info);
+    state.leaders = lines(leaders);
+    renderLeaders();
+    renderFeed(lines(feed));
+    renderToasts(lines(toasts));
+    $("lastUpdate").textContent = "updated " + new Date().toLocaleTimeString();
+    if (state.account) loadProfile();
+  } catch (e) {
+    setOnline(false, e);
+  }
+}
+
+function setOnline(ok, err) {
+  const was = state.online;
+  state.online = ok;
+  $("netDot").className = "dot " + (ok ? "ok" : "bad");
+  $("netLabel").textContent = (DEMO ? "Preview · " : "") + NET.label + (ok ? "" : " · offline");
+  if (!ok && (was || state.info === null)) {
+    notify("Can't reach " + esc(NET.label) + ": " + esc((err && err.message) || err) + ". Retrying…", "err", 7000);
+  }
+}
+
+function applyCanvas(digits) {
+  if (!digits || digits.length < W * H) return;
+  const first = state.info === null;
+  const t = performance.now();
+  for (let i = 0; i < W * H; i++) {
+    const d = digits.charCodeAt(i) - 48;
+    const c = d >= 0 && d < 9 ? d : 0;
+    if (!first && c !== state.canvas[i]) state.flashes.set(i, t);
+    state.canvas[i] = c;
+  }
+  draw();
+}
+
+function applyInfo(info) {
+  const f = info.split("|");
+  const season = parseInt(f[0], 10) || 1;
+  const prevSeason = state.info ? state.info.season : null;
+  state.info = { season, theme: f[1], actions: f[2], total: f[3], seasonPaints: f[4], painters: f[5], toasts: f[6] };
+  $("seasonTag").textContent = "SEASON " + season;
+  $("seasonTheme").textContent = f[1] || "";
+  $("stSeason").textContent = fmt(f[4]);
+  $("stTotal").textContent = fmt(f[3]);
+  $("stPainters").textContent = fmt(f[5]);
+  $("stToasts").textContent = fmt(f[6]);
+  if (prevSeason !== season) loadSeasons();
+}
+
+function renderLeaders() {
+  const el = $("leaders");
+  const rows = state.leaders || [];
+  if (!rows.length) { el.innerHTML = '<div class="empty">No paint on the wall yet. Be the first!</div>'; return; }
+  const medals = ["🥇", "🥈", "🥉"];
+  const me = state.account && state.account.address;
+  el.innerHTML = rows.map(([addr, name, owned, seasonPaints, total, badges], k) =>
+    '<li class="' + (addr === me ? "me" : "") + '">' +
+      '<span class="rank">' + (medals[k] || k + 1) + "</span>" +
+      '<span class="who" title="' + esc(addr) + '">' + esc(who(addr, name)) + "<br><small>" + fmt(seasonPaints) + " strokes</small></span>" +
+      '<span class="badges">' + esc(badges || "") + "</span>" +
+      '<span class="num">' + fmt(owned) + "</span>" +
+    "</li>").join("");
+}
+
+const FEED_ICONS = { paint: "🖌️", toast: "🍻", name: "🏷️", season: "🗓️" };
+function renderFeed(rows) {
+  const el = $("feed");
+  if (!rows.length) { el.innerHTML = '<div class="empty">Nothing yet. The first stroke could be yours.</div>'; return; }
+  el.innerHTML = rows.map(([seq, addr, name, kind, text]) =>
+    "<li>" +
+      '<span class="ico">' + (FEED_ICONS[kind] || "•") + "</span>" +
+      '<span class="txt"><b>' + esc(who(addr, name)) + "</b> " + esc(kind === "toast" ? "raised a toast: " + text : text) + "</span>" +
+      '<span class="seq">#' + esc(seq) + "</span>" +
+    "</li>").join("");
+}
+function renderToasts(rows) {
+  const el = $("toastsList");
+  if (!rows.length) { el.innerHTML = '<div class="empty">The bar is quiet. Raise the first toast!</div>'; return; }
+  el.innerHTML = rows.map(([seq, addr, name, kind, text]) =>
+    '<li class="toast-msg"><span class="ico">🍻</span><span class="txt"><b>' + esc(who(addr, name)) + "</b> " + esc(text) + "</span></li>").join("");
+}
+
+async function loadProfile() {
+  if (!state.account) return;
+  const addr = state.account.address;
+  let data = "";
+  try {
+    data = DEMO ? demoProfile(addr) : await qeval('PainterData("' + addr + '")');
+  } catch (e) { return; }
+  const f = data ? data.split("|") : [addr, "", "0", "0", "0", "0", "0", "0", ""];
+  const [, name, owned, seasonPaints, total, toasts, crowns, rank, badges] = f;
+  $("profileRank").textContent = rank && rank !== "0" ? "rank #" + rank : "";
+  const share = ((parseInt(owned, 10) || 0) * 100 / (W * H)).toFixed(1);
+  const nameInputValue = document.activeElement && document.activeElement.id === "nameInput" ? $("nameInput").value : (name || "");
+  $("profileBody").innerHTML =
+    "<div><b>" + esc(name ? "@" + name : "Unnamed painter") + "</b> " + esc(badges || "") + '</div><div class="addr">' + esc(addr) + "</div>" +
+    '<div class="grid">' +
+      "<div><b>" + fmt(owned) + "</b><span>pixels · " + share + "%</span></div>" +
+      "<div><b>" + fmt(seasonPaints) + "</b><span>season strokes</span></div>" +
+      "<div><b>" + fmt(total) + "</b><span>all-time</span></div>" +
+      "<div><b>" + fmt(toasts) + "</b><span>toasts</span></div>" +
+      "<div><b>" + fmt(crowns) + "</b><span>crowns 👑</span></div>" +
+      '<div><b><a href="' + esc(REALM_URL + ":painter/" + addr) + '" target="_blank" rel="noopener">↗</a></b><span>badges page</span></div>' +
+    "</div>" +
+    '<div class="row"><input id="nameInput" maxlength="20" placeholder="Pick a nickname" value="' + esc(nameInputValue) + '" /><button class="btn small" id="nameBtn">Save</button></div>';
+  $("nameBtn").onclick = saveName;
+  $("nameInput").onkeydown = (ev) => { if (ev.key === "Enter") saveName(); };
+}
+
+async function loadSeasons() {
+  try {
+    const count = DEMO ? demoSeasons().length : await qeval("SeasonCount()");
+    if (!count) return;
+    const nums = [];
+    for (let n = count; n >= 1 && nums.length < 6; n--) nums.push(n);
+    const all = DEMO ? demoSeasons().slice().reverse().slice(0, 6) : await Promise.all(nums.map((n) => qeval("SeasonData(" + n + ")")));
+    const gal = $("gallery");
+    gal.innerHTML = "";
+    all.forEach((s) => {
+      const [num, theme, canvas, paints, painters, champ, champName, champOwned] = s.split("|");
+      const card = document.createElement("div");
+      card.className = "season-card";
+      const cv = document.createElement("canvas");
+      drawMini(cv, canvas);
+      card.appendChild(cv);
+      const meta = document.createElement("div");
+      meta.innerHTML = "<h3>Season " + esc(num) + ": " + esc(theme) + "</h3><p>🎨 " + fmt(paints) + " strokes · 🧑‍🎨 " + fmt(painters) + "</p>" +
+        "<p>" + (champ ? "👑 " + esc(who(champ, champName)) + " · " + fmt(champOwned) + " px" : "no champion") + "</p>";
+      card.appendChild(meta);
+      gal.appendChild(card);
+    });
+  } catch (e) { /* the gallery is optional */ }
+}
+
+/* ---------- preview mode (sample data, nothing on-chain) ---------- */
+function makeDemo() {
+  const c = new Uint8Array(W * H);
+  const set = (x, y, col) => { if (x >= 0 && y >= 0 && x < W && y < H) c[y * W + x] = col; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(x, y, y < 22 ? 1 : 8);           // night sky + wooden bar
+  [[3, 3], [9, 6], [14, 2], [27, 4], [22, 8], [5, 12], [29, 14], [18, 5]].forEach(([x, y]) => set(x, y, 4)); // stars
+  for (let y = 2; y < 7; y++) for (let x = 24; x < 29; x++) if ((x - 26) ** 2 + (y - 4) ** 2 <= 5) set(x, y, 0); // moon
+  for (let y = 10; y < 26; y++) for (let x = 9; x < 19; x++) set(x, y, 3);                   // mug body
+  for (let y = 12; y < 26; y++) for (let x = 10; x < 18; x++) set(x, y, 4);                  // beer
+  for (let x = 8; x < 20; x++) { set(x, 8, 0); set(x, 9, 0); }                               // foam
+  [[9, 7], [12, 7], [13, 7], [16, 7], [17, 6]].forEach(([x, y]) => set(x, y, 0));
+  for (let y = 13; y < 22; y++) { set(19, y, 3); set(22, y, 3); }                           // handle
+  for (let x = 19; x < 23; x++) { set(x, 13, 3); set(x, 21, 3); }
+  [[11, 15], [14, 18], [16, 14], [12, 21]].forEach(([x, y]) => set(x, y, 0));                // bubbles
+  for (let x = 0; x < W; x++) set(x, 26, 2);                                                 // bar edge
+  for (let x = 24; x < 30; x++) for (let y = 23; y < 26; y++) set(x, y, 5);                  // green bottle
+  set(26, 21, 5); set(26, 22, 5); set(27, 21, 5); set(27, 22, 5);
+  for (let x = 2; x < 7; x++) for (let y = 22; y < 26; y++) set(x, y, 7);                    // purple cocktail
+  return {
+    canvas: c,
+    leaders: [
+      ["g1qx7v3wdemo0000000000000000000000ada1", "AdaPaints", "212", "301", "455", "🎨🖌️🧑‍🎨🏰🌈"],
+      ["g1m4k2demo00000000000000000000000brew2", "brewmaster", "174", "198", "260", "🎨🖌️🧑‍🎨🏰🍻"],
+      ["g1z9pdemo000000000000000000000000moon3", "", "96", "120", "131", "🎨🖌️🧑‍🎨🏰"],
+      ["g1r2d2demo00000000000000000000000pix4", "pixel_gnome", "61", "77", "80", "🎨🖌️🌈"],
+      ["g1h8sdemo000000000000000000000000bar5", "barkeep", "33", "40", "52", "🎨🖌️🍻"],
+    ],
+    feed: [
+      ["128", "g1qx7v3wdemo0000000000000000000000ada1", "AdaPaints", "paint", "painted 24 pixels"],
+      ["127", "g1m4k2demo00000000000000000000000brew2", "brewmaster", "toast", "to everyone shipping on Gno this week!"],
+      ["126", "g1z9pdemo000000000000000000000000moon3", "", "paint", "painted 🟨 at (14, 2)"],
+      ["125", "g1r2d2demo00000000000000000000000pix4", "pixel_gnome", "name", "is now known as @pixel_gnome"],
+      ["124", "g1h8sdemo000000000000000000000000bar5", "barkeep", "paint", "painted 12 pixels"],
+    ],
+    toastRows: [
+      ["127", "g1m4k2demo00000000000000000000000brew2", "brewmaster", "toast", "to everyone shipping on Gno this week!"],
+      ["119", "g1qx7v3wdemo0000000000000000000000ada1", "AdaPaints", "toast", "the moon is mine, paint around it 🌙"],
+      ["104", "g1h8sdemo000000000000000000000000bar5", "barkeep", "toast", "first round is on the realm 🍺"],
+    ],
+    seq: 128, total: 978, seasonPaints: 736, toastCount: 42,
+    me: { name: "", owned: 0, seasonPaints: 0, total: 0, toasts: 0 },
+  };
+}
+function demoData() {
+  const d = state.demo;
+  const digits = Array.from(d.canvas, (v) => String(v)).join("");
+  const painters = d.leaders.length + (d.me.total > 0 ? 1 : 0);
+  const leaders = d.leaders.slice();
+  if (d.me.total > 0 && state.account) {
+    leaders.push([state.account.address, d.me.name, String(d.me.owned), String(d.me.seasonPaints), String(d.me.total), "🎨"]);
+    leaders.sort((a, b) => parseInt(b[2], 10) - parseInt(a[2], 10));
+  }
+  return {
+    canvas: digits,
+    info: ["3", "Last call: paint the bar at midnight", d.seq, d.total, d.seasonPaints, painters, d.toastCount, W, H].join("|"),
+    leaders: leaders.map((r) => r.join("|")).join("\n"),
+    feed: d.feed.slice(0, 15).map((r) => r.join("|")).join("\n"),
+    toasts: d.toastRows.slice(0, 10).map((r) => r.join("|")).join("\n"),
+  };
+}
+function demoPixelInfo(i) {
+  const d = state.demo;
+  return state.canvas[i] + "|" + (d.leaders[i % d.leaders.length][0]) + "|" + (d.leaders[i % d.leaders.length][1]) + "|" + (1 + (i % 5));
+}
+function demoProfile(addr) {
+  const me = state.demo.me;
+  return [addr, me.name, me.owned, me.seasonPaints, me.total, me.toasts, 0, me.total > 0 ? 3 : 0, me.total > 0 ? "🎨" : ""].join("|");
+}
+function demoSeasons() {
+  const mk = (seed) => {
+    let s = "";
+    for (let i = 0; i < W * H; i++) {
+      const x = i % W, y = Math.floor(i / W);
+      const v = (Math.sin(x * 0.4 + seed) + Math.cos(y * 0.35 - seed)) * 2.2;
+      s += String(Math.abs(Math.round(v + seed)) % 9);
+    }
+    return s;
+  };
+  return [
+    ["1", "Opening night: paint anything you like", mk(1), "612", "38", "g1qx7v3wdemo0000000000000000000000ada1", "AdaPaints", "143"].join("|"),
+    ["2", "Gnomes in the tavern", mk(4), "845", "51", "g1m4k2demo00000000000000000000000brew2", "brewmaster", "188"].join("|"),
+  ];
+}
+function demoCall(func, args) {
+  const d = state.demo;
+  const me = state.account.address;
+  d.seq++;
+  if (func === "Paint" || func === "PaintMany") {
+    const ops = func === "Paint" ? [args.join(",")] : args[0].split(";");
+    ops.forEach((op) => {
+      const [x, y, c] = op.split(",").map(Number);
+      d.canvas[y * W + x] = c;
+    });
+    d.me.owned += ops.length; d.me.seasonPaints += ops.length; d.me.total += ops.length;
+    d.total += ops.length; d.seasonPaints += ops.length;
+    d.feed.unshift([String(d.seq), me, d.me.name, "paint", "painted " + ops.length + " pixel" + (ops.length > 1 ? "s" : "")]);
+  } else if (func === "Toast") {
+    d.toastCount++; d.me.toasts++;
+    const row = [String(d.seq), me, d.me.name, "toast", args[0].slice(0, 140)];
+    d.feed.unshift(row);
+    d.toastRows.unshift(row);
+  } else if (func === "SetName") {
+    d.me.name = args[0];
+    d.feed.unshift([String(d.seq), me, d.me.name, "name", "is now known as @" + args[0]]);
+  }
+  return Promise.resolve({ status: "success" });
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  buildPalette();
+  $("gnowebLink").href = REALM_URL;
+  $("pkgLabel").textContent = PKG_PATH;
+  $("netSelect").value = netKey;
+  $("netSelect").onchange = (e) => {
+    const p = new URLSearchParams(location.search);
+    p.set("net", e.target.value);
+    location.search = p.toString();
+  };
+  if (DEMO) {
+    $("demoBanner").style.display = "block";
+    state.demo = makeDemo();
+  }
+  $("connectBtn").onclick = () => { if (!state.account) connect(); };
+  $("toolBrush").onclick = () => setTool("brush");
+  $("toolInspect").onclick = () => setTool("inspect");
+  $("toolGrid").onclick = toggleGrid;
+  $("undoBtn").onclick = undo;
+  $("clearBtn").onclick = clearPending;
+  $("paintBtn").onclick = submitPaint;
+  $("toastBtn").onclick = sendToast;
+  $("toastInput").onkeydown = (ev) => { if (ev.key === "Enter") sendToast(); };
+
+  document.addEventListener("keydown", (ev) => {
+    const tag = (ev.target && ev.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); undo(); return; }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (/^[1-9]$/.test(ev.key)) { selectColor(parseInt(ev.key, 10) - 1); return; }
+    const k = ev.key.toLowerCase();
+    if (k === "b") setTool("brush");
+    else if (k === "i") setTool("inspect");
+    else if (k === "g") toggleGrid();
+    else if (ev.key === "Escape") clearPending();
+    else if (ev.key === "Enter") submitPaint();
+  });
+
+  updateQueue();
+  draw();
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+}
+boot();
+</script>
+</body>
+</html>
