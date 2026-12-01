@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PixelPub · A living pixel mural on Gno.land</title>
+<meta name="description" content="PixelPub is a multiplayer pixel mural on Gno.land. Every pixel is an on-chain transaction. Paint, claim territory, earn badges, raise toasts, and see each season archived on-chain forever." />
+<meta property="og:title" content="PixelPub · A living pixel mural on Gno.land" />
+<meta property="og:description" content="Every pixel is an on-chain transaction. Paint, claim territory, earn badges and raise a toast at the bar." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #120d0a; --bg-2: #18110d; --panel: #1c1511; --panel-2: #241a14; --line: #3a2a1f;
+    --text: #f3e9dc; --muted: #b49c86; --amber: #f5a524; --amber-2: #ffcf6b;
+    --green: #30A46C; --blue: #0090FF; --purple: #8E4EC6; --red: #E5484D;
+    --wood: #6b4226; --wood-dark: #3f2615; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--text); background: var(--bg);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { color: var(--amber-2); text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .pixel-font { font-family: "Press Start 2P", monospace; }
+
+  /* ---------- nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px);
+    background: rgba(18,13,10,.78); border-bottom: 1px solid rgba(58,42,31,.7);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 800; font-size: 20px; }
+  .brand .logo { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 20px;
+    background: linear-gradient(145deg, var(--amber), #d97706); box-shadow: 0 0 0 3px rgba(245,165,36,.2); }
+  .brand span { color: var(--amber); }
+  .links { display: flex; gap: 26px; align-items: center; }
+  .links a { color: var(--muted); font-weight: 600; font-size: 15px; }
+  .links a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 700;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); transition: transform .12s, filter .12s, border-color .12s;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--amber); }
+  .btn.primary { background: linear-gradient(145deg, var(--amber), #e08a00); color: #1b1005; border-color: transparent;
+    box-shadow: 0 10px 30px rgba(245,165,36,.25); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { padding: 9px 16px; font-size: 14px; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 80px 0 70px; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -20%;
+    background:
+      radial-gradient(600px 380px at 15% 10%, rgba(245,165,36,.20), transparent 60%),
+      radial-gradient(520px 420px at 90% 30%, rgba(142,78,198,.20), transparent 60%),
+      radial-gradient(500px 360px at 60% 110%, rgba(0,144,255,.12), transparent 60%);
+    z-index: -1;
+  }
+  .floaters i { position: absolute; width: 14px; height: 14px; border-radius: 3px; opacity: .55; animation: float 9s ease-in-out infinite; z-index: -1; }
+  @keyframes float { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-22px) rotate(12deg); } }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    color: var(--amber-2); background: #2c1e10; border: 1px solid #5a3b16; letter-spacing: .5px;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  h1 { font-size: clamp(42px, 6vw, 72px); line-height: 1.05; margin: 22px 0 18px; letter-spacing: -1.5px; font-weight: 800; }
+  h1 .hl { background: linear-gradient(120deg, var(--amber), #ff7a45 50%, var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 20px; color: #e3d2bd; max-width: 560px; margin: 0 0 30px; }
+  .cta-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 560px; }
+  .stat { background: rgba(28,21,17,.8); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; }
+  .stat span { font-size: 12px; color: var(--muted); }
+
+  .mural-card { position: relative; justify-self: center; width: 100%; max-width: 470px; }
+  .frame {
+    padding: 18px; border-radius: 22px; background: linear-gradient(145deg, #7a4b2a, var(--wood-dark));
+    box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.1); transform: rotate(-1.5deg);
+    transition: transform .4s;
+  }
+  .frame:hover { transform: rotate(0deg) scale(1.01); }
+  .frame canvas { display: block; width: 100%; aspect-ratio: 1/1; image-rendering: pixelated; border-radius: 8px; background: #fff; }
+  .mural-badge {
+    position: absolute; padding: 10px 14px; border-radius: 14px; background: rgba(28,21,17,.95); border: 1px solid var(--line);
+    font-size: 14px; font-weight: 600; box-shadow: 0 14px 30px rgba(0,0,0,.45); white-space: nowrap;
+  }
+  .mural-badge.one { left: -18px; top: -20px; animation: float 7s ease-in-out infinite; }
+  .mural-badge.two { right: -14px; bottom: 6px; animation: float 8s ease-in-out infinite 1s; }
+  .mural-caption { text-align: center; color: var(--muted); font-size: 13px; margin-top: 40px; }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 90px 0; }
+  section.alt { background: linear-gradient(180deg, var(--bg-2), var(--bg)); border-top: 1px solid rgba(58,42,31,.6); border-bottom: 1px solid rgba(58,42,31,.6); }
+  .kicker { font-size: 12px; color: var(--amber); letter-spacing: 2px; margin-bottom: 14px; }
+  h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -.8px; }
+  .section-lead { color: var(--muted); font-size: 19px; max-width: 720px; margin: 0 0 48px; }
+  .center { text-align: center; } .center .section-lead { margin-left: auto; margin-right: auto; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+  .what-list { display: grid; gap: 14px; }
+  .what-item { display: flex; gap: 16px; align-items: flex-start; }
+  .what-item .ico { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: var(--panel-2); border: 1px solid var(--line); }
+  .what-item h3 { margin: 2px 0 2px; font-size: 18px; }
+  .what-item p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: s; }
+  .step { position: relative; }
+  .step .num { font-size: 13px; color: var(--amber); }
+  .step h3 { font-size: 19px; margin: 12px 0 6px; }
+  .step p { color: var(--muted); margin: 0; font-size: 15.5px; }
+  .step .emoji { font-size: 34px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feature { transition: transform .2s, border-color .2s; }
+  .feature:hover { transform: translateY(-4px); border-color: #6a4a2e; }
+  .feature .emoji { font-size: 30px; }
+  .feature h3 { margin: 10px 0 6px; font-size: 18px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .why { display: flex; gap: 16px; }
+  .why .x { flex: none; font-size: 26px; }
+  .why h3 { margin: 0 0 6px; font-size: 18px; }
+  .why p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); margin-top: 34px; }
+  .vs > div { padding: 24px 26px; }
+  .vs .before { background: #1a1310; }
+  .vs .after { background: #1e1a0f; }
+  .vs h4 { margin: 0 0 12px; font-size: 16px; }
+  .vs ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+  .vs li { margin: 6px 0; }
+
+  .story { font-size: 18px; color: #e3d2bd; }
+  .story p { margin: 0 0 16px; }
+  .quote { border-left: 4px solid var(--amber); padding: 6px 0 6px 18px; font-size: 21px; font-weight: 600; color: var(--text); margin: 22px 0; }
+
+  .badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .badge { text-align: center; padding: 22px 14px; }
+  .badge .emoji { font-size: 38px; }
+  .badge h4 { margin: 10px 0 4px; font-size: 16px; }
+  .badge p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+  .tech { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+  pre {
+    margin: 0; background: #0d0907; border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto;
+    font-size: 13.5px; line-height: 1.6; color: #e9dccb; font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  pre .k { color: #ff8f6b; } pre .s { color: #ffcf6b; } pre .c { color: #8a7766; } pre .f { color: #7cc4ff; }
+  .tech-list { display: grid; gap: 12px; }
+  .tech-row { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  .tech-row b { min-width: 120px; color: var(--amber-2); font-size: 14px; }
+  .tech-row span { color: var(--muted); font-size: 15px; }
+
+  .start { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .start .card { position: relative; padding-top: 34px; }
+  .start .n {
+    position: absolute; top: -16px; left: 22px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(145deg, var(--amber), #e08a00); color: #1b1005; font-weight: 800;
+  }
+  .start h3 { margin: 0 0 6px; font-size: 17px; }
+  .start p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .faq { max-width: 860px; margin: 0 auto; display: grid; gap: 12px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 0 22px; transition: border-color .2s; }
+  details[open] { border-color: #6a4a2e; }
+  summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; gap: 14px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--amber); font-size: 22px; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+
+  .final {
+    text-align: center; padding: 70px 30px; border-radius: 28px; position: relative; overflow: hidden;
+    background: radial-gradient(500px 300px at 20% 0%, rgba(245,165,36,.25), transparent 60%), radial-gradient(500px 300px at 90% 100%, rgba(142,78,198,.25), transparent 60%), var(--panel);
+    border: 1px solid var(--line);
+  }
+  .final h2 { font-size: clamp(30px, 4.4vw, 48px); }
+  .final p { color: var(--muted); font-size: 19px; margin: 0 auto 30px; max-width: 620px; }
+
+  footer { padding: 40px 0 50px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer .fl { display: flex; gap: 20px; flex-wrap: wrap; }
+  footer a { color: var(--muted); } footer a:hover { color: var(--text); }
+
+  .reveal { opacity: 1; transform: none; }
+  .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s ease; }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 980px) {
+    .hero .wrap, .split, .tech { grid-template-columns: 1fr; }
+    .steps, .start, .badges { grid-template-columns: repeat(2, 1fr); }
+    .features { grid-template-columns: 1fr 1fr; }
+    .why-grid, .vs { grid-template-columns: 1fr; }
+    .links a:not(.btn) { display: none; }
+    .mural-badge.one { left: 0; } .mural-badge.two { right: 0; }
+  }
+  @media (max-width: 600px) {
+    .steps, .start, .badges, .features { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    section.block { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><div class="logo">🍺</div>Pixel<span>Pub</span></a>
+    <div class="links">
+      <a href="#what">What</a>
+      <a href="#how">How it works</a>
+      <a href="#why">Why</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn primary small" href="app.html">🖌️ Launch app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="floaters" aria-hidden="true">
+    <i style="left:6%;top:18%;background:#E5484D"></i>
+    <i style="left:46%;top:8%;background:#FFC53D;animation-delay:1s"></i>
+    <i style="left:3%;top:78%;background:#0090FF;animation-delay:2s"></i>
+    <i style="left:52%;top:88%;background:#30A46C;animation-delay:.5s"></i>
+    <i style="left:94%;top:12%;background:#8E4EC6;animation-delay:1.5s"></i>
+    <i style="left:90%;top:86%;background:#F76B15;animation-delay:2.5s"></i>
+  </div>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><span class="live-dot"></span> LIVE ON GNO.LAND · <span id="seasonEyebrow">SEASON 1</span></span>
+      <h1>One wall.<br /><span class="hl">Every pixel on-chain.</span><br />Paint your mark.</h1>
+      <p class="lead">PixelPub is a living, multiplayer pixel mural on Gno.land. Every stroke is a transaction, every pixel remembers its painter, and every finished season is archived on-chain forever.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="app.html">🖌️ Start painting</a>
+        <a class="btn" href="https://onyx.testnets.gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub" target="_blank" rel="noopener">🔗 View the realm</a>
+        <a class="btn" href="https://github.com/Hajrajadoon/pixelpub" target="_blank" rel="noopener">💻 Source</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sStrokes">453</b><span>🎨 strokes</span></div>
+        <div class="stat"><b id="sPainters">1</b><span>🧑‍🎨 painters</span></div>
+        <div class="stat"><b id="sToasts">1</b><span>🍻 toasts</span></div>
+        <div class="stat"><b id="sSeason">1</b><span>🗓️ season</span></div>
+      </div>
+    </div>
+    <div class="mural-card">
+      <div class="frame"><canvas id="mural" width="320" height="320" aria-label="The current PixelPub mural"></canvas></div>
+      <div class="mural-badge one">🏆 <span id="topPainter">@pubmaster</span> leads the wall</div>
+      <div class="mural-badge two">✨ <span id="liveLabel">Live from the chain</span></div>
+      <div class="mural-caption" id="muralCaption">The wall right now, read straight from the realm</div>
+    </div>
+  </div>
+</header>
+
+<section class="block" id="what">
+  <div class="wrap split">
+    <div class="reveal">
+      <div class="kicker pixel-font">WHAT IS PIXELPUB</div>
+      <h2>A shared canvas that lives inside a smart contract</h2>
+      <p class="section-lead" style="margin-bottom:24px">PixelPub is a 32×32 pixel wall stored entirely in a Gno realm. Anyone with a wallet can walk in, pick one of 9 colors, and paint. There's no server and no database: the blockchain <b>is</b> the canvas.</p>
+      <p class="section-lead" style="margin-bottom:0">It's part art project, part territory game and part neighborhood pub. You can paint a masterpiece with friends, or quietly take over a corner of the wall.</p>
+    </div>
+    <div class="card what-list reveal">
+      <div class="what-item"><div class="ico">🎨</div><div><h3>Paint pixels on-chain</h3><p>Each pixel stores its color, its painter and how often it has been painted.</p></div></div>
+      <div class="what-item"><div class="ico">🏰</div><div><h3>Claim territory</h3><p>Paint over someone's pixel and it becomes yours. The leaderboard ranks who holds the wall right now.</p></div></div>
+      <div class="what-item"><div class="ico">🏅</div><div><h3>Earn badges</h3><p>8 achievements, from First Stroke to Season Champion, tracked on-chain.</p></div></div>
+      <div class="what-item"><div class="ico">🍻</div><div><h3>Raise a toast</h3><p>Leave a short public message at the bar for everyone who visits.</p></div></div>
+      <div class="what-item"><div class="ico">👑</div><div><h3>Seasons and crowns</h3><p>Themed rounds. Finished murals are archived forever, and the leader is crowned.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="how">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">HOW IT WORKS</div>
+      <h2>From a click to the blockchain in four steps</h2>
+      <p class="section-lead">Painting is as simple as a drawing app. Under the hood, it's a real, signed transaction on Gno.land.</p>
+    </div>
+    <div class="steps">
+      <div class="card step reveal"><div class="emoji">🎯</div><div class="num pixel-font">STEP 01</div><h3>Pick</h3><p>Choose a color and click or drag on the wall. Queue up to 64 pixels at once.</p></div>
+      <div class="card step reveal"><div class="emoji">✍️</div><div class="num pixel-font">STEP 02</div><h3>Sign</h3><p>Approve one transaction in your Adena wallet for the whole drawing.</p></div>
+      <div class="card step reveal"><div class="emoji">🧱</div><div class="num pixel-font">STEP 03</div><h3>Store</h3><p>The realm validates each pixel, moves ownership, updates stats and badges, and emits an event.</p></div>
+      <div class="card step reveal"><div class="emoji">✨</div><div class="num pixel-font">STEP 04</div><h3>Shine</h3><p>Your pixels flash onto the live wall, both in the app and on the realm's own gnoweb page.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">FEATURES</div>
+      <h2>Small canvas. Big ideas.</h2>
+      <p class="section-lead">Everything you'd expect from a fun social app, built on-chain from the ground up.</p>
+    </div>
+    <div class="features">
+      <div class="card feature reveal"><div class="emoji">🖌️</div><h3>Batch painting</h3><p>Draw up to 64 pixels and sign once. Shapes and art in a single transaction.</p></div>
+      <div class="card feature reveal"><div class="emoji">🔍</div><h3>Inspect any pixel</h3><p>See who painted a pixel and how many times it changed hands this season.</p></div>
+      <div class="card feature reveal"><div class="emoji">📜</div><h3>Live feed</h3><p>Every paint, toast and nickname appears in a numbered on-chain activity feed.</p></div>
+      <div class="card feature reveal"><div class="emoji">🌐</div><h3>Works inside gnoweb</h3><p>The realm renders its own SVG mural, zoom zones and paint forms. No app needed.</p></div>
+      <div class="card feature reveal"><div class="emoji">🏷️</div><h3>Unique nicknames</h3><p>Swap your long address for a name everyone sees on the leaderboard and feed.</p></div>
+      <div class="card feature reveal"><div class="emoji">🔌</div><h3>Composable API</h3><p>Other realms can import PixelPub and read the canvas, pixels, leaders and feed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="why">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">WHY WE NEED IT</div>
+      <h2>Blockchains are powerful. They're rarely <span style="color:var(--amber)">fun to look at</span>.</h2>
+      <p class="section-lead">PixelPub shows what a smart contract can feel like when people can see it, play with it and share it.</p>
+    </div>
+    <div class="why-grid">
+      <div class="card why reveal"><div class="x">👀</div><div><h3>Make the chain visible</h3><p>Most on-chain apps store numbers nobody looks at. PixelPub stores a picture people want to screenshot and share.</p></div></div>
+      <div class="card why reveal"><div class="x">🤝</div><div><h3>Give people a reason to return</h3><p>Territory, badges and themed seasons turn a one-time click into a habit and a small community.</p></div></div>
+      <div class="card why reveal"><div class="x">🚪</div><div><h3>Lower the barrier to Web3</h3><p>Painting a pixel is the friendliest first transaction there is. It's a gentle onboarding to wallets and Gno.land.</p></div></div>
+      <div class="card why reveal"><div class="x">🧩</div><div><h3>Show what Gno can do</h3><p>Readable Go-like code, rich on-chain rendering and composable realms, all in one playful example.</p></div></div>
+    </div>
+    <div class="vs reveal">
+      <div class="before"><h4>😴 A typical smart-contract demo</h4><ul><li>Stores a counter or a balance</li><li>Needs a custom frontend to show anything</li><li>Used once, then forgotten</li><li>Nothing to share</li></ul></div>
+      <div class="after"><h4>🍺 PixelPub</h4><ul><li>Stores a living artwork, pixel by pixel</li><li>Renders itself right in gnoweb</li><li>Seasons, badges and rivalries bring people back</li><li>Every mural is a shareable moment, archived forever</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="story">
+  <div class="wrap split">
+    <div class="reveal">
+      <div class="kicker pixel-font">WHY WE BUILT IT</div>
+      <h2>Born at the tavern</h2>
+      <div class="story">
+        <p>PixelPub started with a simple question: <b>what would make someone smile the first time they use a blockchain?</b></p>
+        <p>Not a dashboard. Not a token chart. A shared wall where you can leave your mark next to strangers from around the world, and know it will stay there.</p>
+        <div class="quote">"Pull up a stool, grab a brush, and leave your mark on the wall."</div>
+        <p>We built it for the Gnome Tavern builder program to show that Gno.land apps can be playful, social and beautiful, while still being honest, efficient on-chain software.</p>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="badges">
+        <div class="card badge"><div class="emoji">🎨</div><h4>First Stroke</h4><p>Paint your first pixel</p></div>
+        <div class="card badge"><div class="emoji">🖌️</div><h4>Apprentice</h4><p>Paint 25 pixels</p></div>
+        <div class="card badge"><div class="emoji">🧑‍🎨</div><h4>Muralist</h4><p>Paint 100 pixels</p></div>
+        <div class="card badge"><div class="emoji">🏛️</div><h4>Old Master</h4><p>Paint 500 pixels</p></div>
+        <div class="card badge"><div class="emoji">🏰</div><h4>Landlord</h4><p>Hold 64 pixels at once</p></div>
+        <div class="card badge"><div class="emoji">🌈</div><h4>Full Palette</h4><p>Use all 9 colors</p></div>
+        <div class="card badge"><div class="emoji">🍻</div><h4>Regular</h4><p>Raise 5 toasts</p></div>
+        <div class="card badge"><div class="emoji">👑</div><h4>Champion</h4><p>Win a season</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="tech">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">BUILT ON GNO</div>
+      <h2>Simple code. Real on-chain engineering.</h2>
+      <p class="section-lead">Gno is an interpreted version of Go, so the whole game reads like everyday Go code.</p>
+    </div>
+    <div class="tech">
+      <pre class="reveal"><span class="c">// actions.gno: the paint transaction</span>
+<span class="k">func</span> <span class="f">Paint</span>(cur realm, x, y, color <span class="k">int</span>) {
+    <span class="k">if</span> !cur.IsCurrent() {
+        <span class="f">panic</span>(<span class="s">"pixelpub: invalid realm context"</span>)
+    }
+    caller := <span class="k">string</span>(cur.Previous().Address())
+    <span class="k">if</span> err := paintOne(caller, x, y, color); err != <span class="k">nil</span> {
+        <span class="f">panic</span>(<span class="s">"pixelpub: "</span> + err.Error())
+    }
+    chain.Emit(<span class="s">"PixelPainted"</span>, <span class="s">"painter"</span>, caller, ...)
+}
+
+<span class="c">// other realms can read the wall:</span>
+pixelpub.CanvasData()   <span class="c">// 1024 colors, row by row</span>
+pixelpub.LeaderData(<span class="s">10</span>)  <span class="c">// top painters</span></pre>
+      <div class="tech-list reveal">
+        <div class="tech-row"><b>Realm</b><span>Gno smart contract with crossing functions and events</span></div>
+        <div class="tech-row"><b>Gas-smart</b><span>Wall stored as 32 rows, so a paint rewrites only one small row</span></div>
+        <div class="tech-row"><b>On-chain UI</b><span>gnoweb Markdown, inline SVG mural, <code>&lt;gno-form&gt;</code> painting</span></div>
+        <div class="tech-row"><b>Web app</b><span>One HTML file, no build, Adena wallet, live RPC reads</span></div>
+        <div class="tech-row"><b>Honest metrics</b><span>No-op paints are rejected, so every transaction is real activity</span></div>
+        <div class="tech-row"><b>Tested</b><span>14 automated tests, including real crossing calls</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="start">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">GET STARTED</div>
+      <h2>Paint your first pixel in about a minute</h2>
+      <p class="section-lead">Everything runs on the Onyx testnet, so it's completely free.</p>
+    </div>
+    <div class="start">
+      <div class="card reveal"><div class="n">1</div><h3>Get Adena</h3><p>Install the <a href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a> for Chrome and create a wallet.</p></div>
+      <div class="card reveal"><div class="n">2</div><h3>Switch to Onyx</h3><p>In Adena, change the network to the <b>Onyx testnet</b> (<code>onyx-1</code>).</p></div>
+      <div class="card reveal"><div class="n">3</div><h3>Grab free GNOT</h3><p>Get testnet tokens at <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet.gno.land</a> for your address.</p></div>
+      <div class="card reveal"><div class="n">4</div><h3>Paint!</h3><p>Open the <a href="app.html">app</a>, connect Adena, pick a color and leave your mark.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="faq">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker pixel-font">FAQ</div>
+      <h2>Questions from the bar</h2>
+      <p class="section-lead">Everything you might want to know before picking up a brush.</p>
+    </div>
+    <div class="faq">
+      <details class="reveal"><summary>Is it free to paint?</summary><p>Yes. PixelPub runs on the Gno.land <b>Onyx testnet</b>, so you pay with free testnet GNOT from faucet.gno.land. Testnet tokens have no real value.</p></details>
+      <details class="reveal"><summary>Do I need to install anything?</summary><p>Only the Adena browser wallet, which signs your transactions. You can even paint straight from the realm's page on gnoweb using its built-in forms.</p></details>
+      <details class="reveal"><summary>What happens if someone paints over my pixel?</summary><p>The pixel becomes theirs, and your pixel count drops by one. That's the territory game! You can always paint it back, and every change is recorded on-chain.</p></details>
+      <details class="reveal"><summary>How many pixels can I paint at once?</summary><p>Up to <b>64 pixels in one transaction</b>. Queue them on the canvas, then sign once. Painting a pixel that already has your paint in the same color is skipped, so you never pay for nothing.</p></details>
+      <details class="reveal"><summary>What are seasons?</summary><p>Each season has a theme. When it closes, the finished mural is archived on-chain forever along with its stats, the painter holding the most pixels is crowned Season Champion 👑, and a fresh canvas opens.</p></details>
+      <details class="reveal"><summary>How do badges work?</summary><p>Badges are earned automatically from your on-chain activity: painting milestones, holding territory, using all 9 colors, raising toasts and winning seasons. See them on your painter page in gnoweb.</p></details>
+      <details class="reveal"><summary>Can I write anything in a toast?</summary><p>Toasts can be up to 140 characters. Links, images, HTML and table characters are removed automatically to keep the bar safe and readable for everyone. Be kind: it's a pub, not a battlefield.</p></details>
+      <details class="reveal"><summary>Is my data private?</summary><p>No, and that's by design. Everything on a blockchain is public: your address (or nickname), your pixels and your toasts. Never post personal information in a toast.</p></details>
+      <details class="reveal"><summary>Is the code open source?</summary><p>Yes. The realm, the web app and this page are on <a href="https://github.com/Hajrajadoon/pixelpub" target="_blank" rel="noopener">GitHub</a> under the MIT license. You can also read the deployed code in the realm's "Source" tab on gnoweb.</p></details>
+      <details class="reveal"><summary>Can other projects build on PixelPub?</summary><p>Yes! PixelPub exposes a read-only API (<code>CanvasData</code>, <code>PixelInfo</code>, <code>LeaderData</code>, <code>FeedData</code>, <code>SeasonData</code>) that any other realm can import, for example to show the live wall on their own page.</p></details>
+      <details class="reveal"><summary>What's next for PixelPub?</summary><p>Season NFTs minted to champions, timelapse replays of every season, a bigger canvas, guilds that share territory, an AI painting agent, and a mainnet launch.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="final reveal">
+      <div class="kicker pixel-font">THE WALL IS WAITING</div>
+      <h2>Pull up a stool. Grab a brush. 🍺</h2>
+      <p>Join the painters, claim your corner and leave your mark on Gno.land, one pixel at a time.</p>
+      <div class="cta-row" style="justify-content:center;margin:0">
+        <a class="btn primary" href="app.html">🖌️ Launch the app</a>
+        <a class="btn" href="https://onyx.testnets.gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub" target="_blank" rel="noopener">🔗 Open the realm</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>🍺 <b style="color:var(--text)">PixelPub</b> · A living pixel mural on Gno.land · Onyx testnet</span>
+    <div class="fl">
+      <a href="app.html">App</a>
+      <a href="https://onyx.testnets.gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub" target="_blank" rel="noopener">Realm</a>
+      <a href="https://github.com/Hajrajadoon/pixelpub" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://faucet.gno.land" target="_blank" rel="noopener">Faucet</a>
+      <a href="https://adena.app" target="_blank" rel="noopener">Adena</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+document.documentElement.classList.add("js");
+
+const PKG_PATH = "gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub";
+const RPC = "https://rpc.onyx.testnets.gno.land:443";
+const PALETTE = ["#FFFFFF", "#1F1A17", "#E5484D", "#F76B15", "#FFC53D", "#30A46C", "#0090FF", "#8E4EC6", "#8D5A3B"];
+// Season 1 design, shown until live data arrives (or if the chain can't be reached).
+const FALLBACK = "0000000000000000000000000000000000000000000222020202200000000000000000000002020202020200000000000004000000022202020220000000400000444000000200020202020000000000000400000002000222022000000000000000000000000000000000000000000000000000000000011000000000000000000000000001101001100000000000000000000000100100000110000000000000000000010000000000010000000000000000000100000000000100000400000000000001000000000001000000000000000400013333333333310000000000000000000144444444444111110000000000000001444444044441133100000000000000014444444404411331000000000000000144044444444113316000000000006001444444444441133100000000005000014444444444411331000000000050000144444044444113310004000005550001444444444441133100000000455500014444444444411111000000000555000144404444444100007777000005550001444444404441000077770000055500014444444444410000777700000555000144444444444100007777000005550001111111111111000077770088888888888888888888888888888888888888888888888888888888888888881111111111111111111111111111111100000000000000000000000000000000";
+
+function drawMural(digits) {
+  const cv = document.getElementById("mural");
+  const ctx = cv.getContext("2d");
+  const cell = cv.width / 32;
+  for (let i = 0; i < 1024; i++) {
+    const d = digits.charCodeAt(i) - 48;
+    ctx.fillStyle = PALETTE[d >= 0 && d < 9 ? d : 0];
+    ctx.fillRect((i % 32) * cell, Math.floor(i / 32) * cell, cell, cell);
+  }
+}
+
+function b64encode(str) {
+  let bin = "";
+  new TextEncoder().encode(str).forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+function b64decode(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function qeval(expr) {
+  const res = await fetch(RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: b64encode(PKG_PATH + "." + expr) } }),
+  });
+  const json = await res.json();
+  const resp = json.result && json.result.response;
+  const base = resp && (resp.ResponseBase || resp);
+  if (!base || base.Error) throw new Error("query failed");
+  const raw = b64decode(base.Data || "").trim();
+  const m = raw.match(/^\("([\s\S]*)" string\)$/);
+  if (!m) throw new Error("unexpected result");
+  try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1]; }
+}
+function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
+async function loadLive() {
+  try {
+    const [canvas, info, leaders] = await Promise.all([qeval("CanvasData()"), qeval("InfoData()"), qeval("LeaderData(1)")]);
+    if (canvas && canvas.length >= 1024) drawMural(canvas);
+    const f = info.split("|");
+    document.getElementById("sSeason").textContent = f[0];
+    document.getElementById("seasonEyebrow").textContent = "SEASON " + f[0];
+    document.getElementById("sStrokes").textContent = fmt(f[3]);
+    document.getElementById("sPainters").textContent = fmt(f[5]);
+    document.getElementById("sToasts").textContent = fmt(f[6]);
+    const top = leaders.split("\n")[0];
+    if (top) {
+      const p = top.split("|");
+      document.getElementById("topPainter").textContent = p[1] ? "@" + p[1] : p[0].slice(0, 8) + "…" + p[0].slice(-4);
+    }
+    document.getElementById("liveLabel").textContent = "Live from the chain";
+    document.getElementById("muralCaption").textContent = "The wall right now, read straight from the realm · updates every 15 s";
+  } catch (e) {
+    document.getElementById("liveLabel").textContent = "Season 1 mural";
+    document.getElementById("muralCaption").textContent = "The Season 1 mural · open the app for the live wall";
+  }
+}
+
+drawMural(FALLBACK);
+loadLive();
+setInterval(() => { if (!document.hidden) loadLive(); }, 15000);
+
+// reveal-on-scroll (content stays visible if this is not supported)
+const items = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, { threshold: 0.12 });
+  items.forEach((el) => io.observe(el));
+} else {
+  items.forEach((el) => el.classList.add("in"));
+}
+</script>
+</body>
+</html>
