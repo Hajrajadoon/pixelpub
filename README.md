@@ -102,7 +102,7 @@ It runs in **two places**:
 | **Realm path** | `gno.land/r/g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub` |
 | **Chain ID** | `onyx-1` |
 | **RPC** | `https://rpc.onyx.testnets.gno.land:443` |
-| **Demo video** | _add your video link here_ |
+| **Demo video** | [Watch the demo on YouTube](https://youtu.be/RpaCHoUUMqo) |
 
 ![PixelPub web app](docs/screenshots/web-app.png)
 
